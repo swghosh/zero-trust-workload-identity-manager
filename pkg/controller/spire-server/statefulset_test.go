@@ -557,17 +557,17 @@ func createReferenceStatefulSet(config *v1alpha1.SpireServerSpec, spireServerCon
 							},
 							Ports: []corev1.ContainerPort{
 								{Name: "grpc", ContainerPort: 8081, Protocol: corev1.ProtocolTCP},
-								{Name: "healthz", ContainerPort: 8080, Protocol: corev1.ProtocolTCP},
+								{Name: "server-healthz", ContainerPort: 8080, Protocol: corev1.ProtocolTCP},
 							},
 							LivenessProbe: &corev1.Probe{
-								ProbeHandler:        corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/live", Port: intstr.FromString("healthz")}},
+								ProbeHandler:        corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/live", Port: intstr.FromString("server-healthz")}},
 								InitialDelaySeconds: 15,
 								PeriodSeconds:       60,
 								TimeoutSeconds:      3,
 								FailureThreshold:    2,
 							},
 							ReadinessProbe: &corev1.Probe{
-								ProbeHandler:        corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/ready", Port: intstr.FromString("healthz")}},
+								ProbeHandler:        corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/ready", Port: intstr.FromString("server-healthz")}},
 								InitialDelaySeconds: 5,
 								PeriodSeconds:       5,
 							},
@@ -588,13 +588,13 @@ func createReferenceStatefulSet(config *v1alpha1.SpireServerSpec, spireServerCon
 							},
 							Ports: []corev1.ContainerPort{
 								{Name: "https", ContainerPort: 9443},
-								{Name: "healthz", ContainerPort: 8083},
+								{Name: "ctrlmgr-healthz", ContainerPort: 8083},
 							},
 							LivenessProbe: &corev1.Probe{
-								ProbeHandler: corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/healthz", Port: intstr.FromString("healthz")}},
+								ProbeHandler: corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/healthz", Port: intstr.FromString("ctrlmgr-healthz")}},
 							},
 							ReadinessProbe: &corev1.Probe{
-								ProbeHandler: corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/readyz", Port: intstr.FromString("healthz")}},
+								ProbeHandler: corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/readyz", Port: intstr.FromString("ctrlmgr-healthz")}},
 							},
 							VolumeMounts: []corev1.VolumeMount{
 								{Name: "spire-server-socket", MountPath: "/tmp/spire-server/private", ReadOnly: true},
@@ -861,6 +861,50 @@ func TestGenerateSpireServerStatefulSetWithFederation(t *testing.T) {
 
 			if tt.expectFederationPort != federationPortFound {
 				t.Errorf("Expected federation port presence: %v, got: %v", tt.expectFederationPort, federationPortFound)
+			}
+		})
+	}
+}
+
+func TestPortNameUniquenessAcrossContainers(t *testing.T) {
+	tests := []struct {
+		name       string
+		federation *v1alpha1.FederationConfig
+	}{
+		{
+			name:       "Default config (no federation)",
+			federation: nil,
+		},
+		{
+			name: "With federation enabled",
+			federation: &v1alpha1.FederationConfig{
+				BundleEndpoint: v1alpha1.BundleEndpointConfig{
+					Profile: v1alpha1.HttpsSpiffeProfile,
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			config := &v1alpha1.SpireServerSpec{
+				Persistence: v1alpha1.Persistence{
+					Size:       "1Gi",
+					AccessMode: "ReadWriteOnce",
+				},
+				Federation: tt.federation,
+			}
+
+			sts := GenerateSpireServerStatefulSet(config, "hash1", "hash2")
+
+			portNames := make(map[string]string)
+			for _, container := range sts.Spec.Template.Spec.Containers {
+				for _, port := range container.Ports {
+					if existing, found := portNames[port.Name]; found {
+						t.Errorf("Duplicate port name %q: used by container %q and %q", port.Name, existing, container.Name)
+					}
+					portNames[port.Name] = container.Name
+				}
 			}
 		})
 	}
