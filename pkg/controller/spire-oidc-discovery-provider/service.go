@@ -69,6 +69,20 @@ func (r *SpireOidcDiscoveryProviderReconciler) reconcileService(ctx context.Cont
 		return nil
 	}
 
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, oidc) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "Service", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(oidc, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "Service", "name", existing.GetName())
+	}
+
 	// Preserve Kubernetes-managed fields from existing resource BEFORE comparison
 	desired.ResourceVersion = existing.ResourceVersion
 	desired.Spec.ClusterIP = existing.Spec.ClusterIP

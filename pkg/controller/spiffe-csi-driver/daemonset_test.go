@@ -616,6 +616,11 @@ func TestReconcileDaemonSet(t *testing.T) {
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
 						Labels:          map[string]string{"old": "label"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Kind: "SpiffeCSIDriver",
+							Name: "cluster",
+							UID:  "test-uid",
+						}},
 					},
 				}
 				fakeClient.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -701,6 +706,7 @@ func newDaemonSetTestReconciler(fakeClient *fakes.FakeCustomCtrlClient) *SpiffeC
 // createDaemonSetTestDriver creates a test SpiffeCSIDriver for DaemonSet tests
 func createDaemonSetTestDriver() *v1alpha1.SpiffeCSIDriver {
 	return &v1alpha1.SpiffeCSIDriver{
+		TypeMeta: metav1.TypeMeta{Kind: "SpiffeCSIDriver", APIVersion: "operator.openshift.io/v1alpha1"},
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "cluster",
 			UID:  "test-uid",

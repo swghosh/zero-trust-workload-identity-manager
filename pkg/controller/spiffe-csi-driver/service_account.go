@@ -69,6 +69,20 @@ func (r *SpiffeCsiReconciler) reconcileServiceAccount(ctx context.Context, drive
 		return nil
 	}
 
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, driver) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "ServiceAccount", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(driver, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "ServiceAccount", "name", existing.GetName())
+	}
+
 	// Check if update is needed
 	if !utils.ResourceNeedsUpdate(existing, desired) {
 		r.log.V(1).Info("ServiceAccount is up to date", "name", desired.Name)

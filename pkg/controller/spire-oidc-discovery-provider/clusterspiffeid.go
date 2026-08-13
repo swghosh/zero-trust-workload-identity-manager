@@ -57,6 +57,20 @@ func (r *SpireOidcDiscoveryProviderReconciler) reconcileClusterSpiffeIDs(ctx con
 				// Skip update in create-only mode
 				r.log.Info("Skipping OIDC ClusterSPIFFEID update due to create-only mode", "name", desiredOIDC.Name)
 			} else {
+				// Verify ownership before updating
+				switch utils.CheckResourceOwnership(existingOIDC, oidc) {
+				case utils.ResourceNotManaged:
+					r.log.Info("Resource exists but is not managed by this operator, skipping update",
+						"kind", "ClusterSPIFFEID", "name", existingOIDC.GetName(), "namespace", existingOIDC.GetNamespace())
+					return nil
+				case utils.ResourceAdoptable:
+					if err := controllerutil.SetControllerReference(oidc, existingOIDC, r.scheme); err != nil {
+						r.log.Error(err, "failed to adopt orphaned resource")
+						return err
+					}
+					r.log.Info("Adopted orphaned resource", "kind", "ClusterSPIFFEID", "name", existingOIDC.GetName())
+				}
+
 				// Update the resource
 				desiredOIDC.ResourceVersion = existingOIDC.ResourceVersion
 				if err := r.ctrlClient.Update(ctx, desiredOIDC); err != nil {
@@ -113,6 +127,20 @@ func (r *SpireOidcDiscoveryProviderReconciler) reconcileClusterSpiffeIDs(ctx con
 				// Skip update in create-only mode
 				r.log.Info("Skipping Default ClusterSPIFFEID update due to create-only mode", "name", desiredDefault.Name)
 			} else {
+				// Verify ownership before updating
+				switch utils.CheckResourceOwnership(existingDefault, oidc) {
+				case utils.ResourceNotManaged:
+					r.log.Info("Resource exists but is not managed by this operator, skipping update",
+						"kind", "ClusterSPIFFEID", "name", existingDefault.GetName(), "namespace", existingDefault.GetNamespace())
+					return nil
+				case utils.ResourceAdoptable:
+					if err := controllerutil.SetControllerReference(oidc, existingDefault, r.scheme); err != nil {
+						r.log.Error(err, "failed to adopt orphaned resource")
+						return err
+					}
+					r.log.Info("Adopted orphaned resource", "kind", "ClusterSPIFFEID", "name", existingDefault.GetName())
+				}
+
 				// Update the resource
 				desiredDefault.ResourceVersion = existingDefault.ResourceVersion
 				if err := r.ctrlClient.Update(ctx, desiredDefault); err != nil {

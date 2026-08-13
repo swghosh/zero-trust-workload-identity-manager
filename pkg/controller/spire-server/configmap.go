@@ -85,6 +85,19 @@ func (r *SpireServerReconciler) reconcileSpireServerConfigMap(ctx context.Contex
 		if createOnlyMode {
 			r.log.Info("Skipping ConfigMap update due to create-only mode")
 		} else {
+			// Verify ownership before updating
+			switch utils.CheckResourceOwnership(&existingSpireServerCM, server) {
+			case utils.ResourceNotManaged:
+				r.log.Info("Resource exists but is not managed by this operator, skipping update",
+					"kind", "ConfigMap", "name", existingSpireServerCM.GetName(), "namespace", existingSpireServerCM.GetNamespace())
+				return "", nil
+			case utils.ResourceAdoptable:
+				if err := controllerutil.SetControllerReference(server, &existingSpireServerCM, r.scheme); err != nil {
+					r.log.Error(err, "failed to adopt orphaned resource")
+					return "", err
+				}
+				r.log.Info("Adopted orphaned ConfigMap", "name", existingSpireServerCM.GetName())
+			}
 			spireServerConfigMap.ResourceVersion = existingSpireServerCM.ResourceVersion
 			if err = r.ctrlClient.Update(ctx, spireServerConfigMap); err != nil {
 				statusMgr.AddCondition(ServerConfigMapAvailable, "SpireServerConfigMapGenerationFailed",
@@ -151,6 +164,19 @@ func (r *SpireServerReconciler) reconcileSpireControllerManagerConfigMap(ctx con
 		if createOnlyMode {
 			r.log.Info("Skipping spire controller manager ConfigMap update due to create-only mode")
 		} else {
+			// Verify ownership before updating
+			switch utils.CheckResourceOwnership(&existingSpireControllerManagerCM, server) {
+			case utils.ResourceNotManaged:
+				r.log.Info("Resource exists but is not managed by this operator, skipping update",
+					"kind", "ConfigMap", "name", existingSpireControllerManagerCM.GetName(), "namespace", existingSpireControllerManagerCM.GetNamespace())
+				return "", nil
+			case utils.ResourceAdoptable:
+				if err := controllerutil.SetControllerReference(server, &existingSpireControllerManagerCM, r.scheme); err != nil {
+					r.log.Error(err, "failed to adopt orphaned resource")
+					return "", err
+				}
+				r.log.Info("Adopted orphaned ConfigMap", "name", existingSpireControllerManagerCM.GetName())
+			}
 			spireControllerManagerConfigMap.ResourceVersion = existingSpireControllerManagerCM.ResourceVersion
 			if err = r.ctrlClient.Update(ctx, spireControllerManagerConfigMap); err != nil {
 				statusMgr.AddCondition(ControllerManagerConfigAvailable, "SpireControllerManagerConfigMapGenerationFailed",

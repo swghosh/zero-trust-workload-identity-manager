@@ -1378,6 +1378,10 @@ func TestReconcileConfigMap_AllScenarios(t *testing.T) {
 					if tt.cmExists {
 						v.Name = key.Name
 						v.Namespace = key.Namespace
+						v.OwnerReferences = []metav1.OwnerReference{{
+							Name: "cluster",
+							UID:  "test-uid",
+						}}
 						if tt.cmDiff {
 							v.Data = map[string]string{"agent.conf": "old-config"}
 						}

@@ -98,6 +98,11 @@ func TestReconcileConfigMap(t *testing.T) {
 				Name:            "spire-oidc-discovery-provider",
 				Namespace:       utils.GetOperatorNamespace(),
 				ResourceVersion: "123",
+				OwnerReferences: []metav1.OwnerReference{{
+					Kind: "SpireOIDCDiscoveryProvider",
+					Name: "cluster",
+					UID:  "test-uid",
+				}},
 			},
 			Data: map[string]string{
 				"oidc-discovery-provider.conf": "old-config",
@@ -138,6 +143,11 @@ func TestReconcileConfigMap(t *testing.T) {
 				Name:            "spire-oidc-discovery-provider",
 				Namespace:       utils.GetOperatorNamespace(),
 				ResourceVersion: "123",
+				OwnerReferences: []metav1.OwnerReference{{
+					Kind: "SpireOIDCDiscoveryProvider",
+					Name: "cluster",
+					UID:  "test-uid",
+				}},
 			},
 			Data: map[string]string{
 				"oidc-discovery-provider.conf": "old-config",
@@ -263,6 +273,7 @@ func newConfigMapTestReconciler(fakeClient *fakes.FakeCustomCtrlClient) *SpireOi
 // createOIDCTestCR creates a test SpireOIDCDiscoveryProvider for tests
 func createOIDCTestCR() *v1alpha1.SpireOIDCDiscoveryProvider {
 	return &v1alpha1.SpireOIDCDiscoveryProvider{
+		TypeMeta: metav1.TypeMeta{Kind: "SpireOIDCDiscoveryProvider", APIVersion: "operator.openshift.io/v1alpha1"},
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "cluster",
 			UID:  "test-uid",

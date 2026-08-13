@@ -304,6 +304,11 @@ func TestReconcileExternalCertRole(t *testing.T) {
 							Name:      utils.SpireOIDCExternalCertRoleName,
 							Namespace: utils.GetOperatorNamespace(),
 							Labels:    map[string]string{"old-label": "old-value"},
+							OwnerReferences: []metav1.OwnerReference{{
+								Kind: "SpireOIDCDiscoveryProvider",
+								Name: "test-oidc",
+								UID:  "test-uid",
+							}},
 						},
 						Rules: []rbacv1.PolicyRule{
 							{
@@ -487,6 +492,11 @@ func TestReconcileExternalCertRole(t *testing.T) {
 						ObjectMeta: metav1.ObjectMeta{
 							Name:      utils.SpireOIDCExternalCertRoleName,
 							Namespace: utils.GetOperatorNamespace(),
+							OwnerReferences: []metav1.OwnerReference{{
+								Kind: "SpireOIDCDiscoveryProvider",
+								Name: "test-oidc",
+								UID:  "test-uid",
+							}},
 						},
 						Rules: []rbacv1.PolicyRule{
 							{
@@ -511,6 +521,11 @@ func TestReconcileExternalCertRole(t *testing.T) {
 					ObjectMeta: metav1.ObjectMeta{
 						Name:      utils.SpireOIDCExternalCertRoleName,
 						Namespace: utils.GetOperatorNamespace(),
+						OwnerReferences: []metav1.OwnerReference{{
+							Kind: "SpireOIDCDiscoveryProvider",
+							Name: "test-oidc",
+							UID:  "test-uid",
+						}},
 					},
 					Rules: []rbacv1.PolicyRule{{
 						APIGroups:     []string{""},
@@ -554,6 +569,7 @@ func TestReconcileExternalCertRole(t *testing.T) {
 			}
 
 			oidc := &v1alpha1.SpireOIDCDiscoveryProvider{
+				TypeMeta: metav1.TypeMeta{Kind: "SpireOIDCDiscoveryProvider", APIVersion: "operator.openshift.io/v1alpha1"},
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "test-oidc",
 					UID:  "test-uid",
@@ -628,6 +644,11 @@ func TestReconcileExternalCertRoleBinding(t *testing.T) {
 							Name:      utils.SpireOIDCExternalCertRoleBindingName,
 							Namespace: utils.GetOperatorNamespace(),
 							Labels:    map[string]string{"old-label": "old-value"},
+							OwnerReferences: []metav1.OwnerReference{{
+								Kind: "SpireOIDCDiscoveryProvider",
+								Name: "test-oidc",
+								UID:  "test-uid",
+							}},
 						},
 						Subjects: []rbacv1.Subject{{Kind: "ServiceAccount", Name: "old-sa", Namespace: "old-ns"}},
 						RoleRef:  rbacv1.RoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "Role", Name: "old-role"},
@@ -795,6 +816,11 @@ func TestReconcileExternalCertRoleBinding(t *testing.T) {
 							Name:      utils.SpireOIDCExternalCertRoleBindingName,
 							Namespace: utils.GetOperatorNamespace(),
 							Labels:    map[string]string{"old-label": "old-value"},
+							OwnerReferences: []metav1.OwnerReference{{
+								Kind: "SpireOIDCDiscoveryProvider",
+								Name: "test-oidc",
+								UID:  "test-uid",
+							}},
 						},
 						Subjects: []rbacv1.Subject{{Kind: "ServiceAccount", Name: "old-sa", Namespace: "old-ns"}},
 						RoleRef:  rbacv1.RoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "Role", Name: "old-role"},
@@ -814,6 +840,11 @@ func TestReconcileExternalCertRoleBinding(t *testing.T) {
 						Name:      utils.SpireOIDCExternalCertRoleBindingName,
 						Namespace: utils.GetOperatorNamespace(),
 						Labels:    map[string]string{"old-label": "old-value"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Kind: "SpireOIDCDiscoveryProvider",
+							Name: "test-oidc",
+							UID:  "test-uid",
+						}},
 					},
 					Subjects: []rbacv1.Subject{{Kind: "ServiceAccount", Name: "old-sa", Namespace: "old-ns"}},
 					RoleRef:  rbacv1.RoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "Role", Name: "old-role"},
@@ -852,6 +883,7 @@ func TestReconcileExternalCertRoleBinding(t *testing.T) {
 			}
 
 			oidc := &v1alpha1.SpireOIDCDiscoveryProvider{
+				TypeMeta: metav1.TypeMeta{Kind: "SpireOIDCDiscoveryProvider", APIVersion: "operator.openshift.io/v1alpha1"},
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "test-oidc",
 					UID:  "test-uid",
@@ -1040,6 +1072,7 @@ func TestReconcileExternalCertRBAC(t *testing.T) {
 			}
 
 			oidc := &v1alpha1.SpireOIDCDiscoveryProvider{
+				TypeMeta: metav1.TypeMeta{Kind: "SpireOIDCDiscoveryProvider", APIVersion: "operator.openshift.io/v1alpha1"},
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "test-oidc",
 					UID:  "test-uid",

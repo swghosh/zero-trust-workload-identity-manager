@@ -46,6 +46,20 @@ func (r *SpiffeCsiReconciler) reconcileDaemonSet(ctx context.Context, driver *v1
 		if createOnlyMode {
 			r.log.Info("Skipping DaemonSet update due to create-only mode")
 		} else {
+			// Verify ownership before updating
+			switch utils.CheckResourceOwnership(&existingSpiffeCsiDaemonSet, driver) {
+			case utils.ResourceNotManaged:
+				r.log.Info("Resource exists but is not managed by this operator, skipping update",
+					"kind", "DaemonSet", "name", existingSpiffeCsiDaemonSet.GetName(), "namespace", existingSpiffeCsiDaemonSet.GetNamespace())
+				return nil
+			case utils.ResourceAdoptable:
+				if err := controllerutil.SetControllerReference(driver, &existingSpiffeCsiDaemonSet, r.scheme); err != nil {
+					r.log.Error(err, "failed to adopt orphaned resource")
+					return err
+				}
+				r.log.Info("Adopted orphaned resource", "kind", "DaemonSet", "name", existingSpiffeCsiDaemonSet.GetName())
+			}
+
 			spiffeCsiDaemonset.ResourceVersion = existingSpiffeCsiDaemonSet.ResourceVersion
 			if err = r.ctrlClient.Update(ctx, spiffeCsiDaemonset); err != nil {
 				r.log.Error(err, "failed to update spiffe csi daemon set")

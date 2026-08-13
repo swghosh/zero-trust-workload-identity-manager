@@ -204,10 +204,31 @@ func (c *customCtrlClientImpl) Exists(ctx context.Context, key client.ObjectKey,
 	return true, nil
 }
 
-// CreateOrUpdateObject tries to create the object, updates if already exists
+// CreateOrUpdateObject tries to create the object, updates if already exists.
+// When the resource already exists, it verifies ownership before updating.
+// Unmanaged resources (not owned by the operator) are skipped with a log warning.
+// Adoptable resources (managed-by label present but no OwnerReference) are adopted.
 func (c *customCtrlClientImpl) CreateOrUpdateObject(ctx context.Context, obj client.Object) error {
 	err := c.Create(ctx, obj)
 	if err != nil && errors.IsAlreadyExists(err) {
+		log := ctrl.Log.WithName("client")
+		existing := obj.DeepCopyObject().(client.Object)
+		key := types.NamespacedName{Name: obj.GetName(), Namespace: obj.GetNamespace()}
+		if getErr := c.Get(ctx, key, existing); getErr != nil {
+			return fmt.Errorf("failed to get existing resource for ownership check: %w", getErr)
+		}
+
+		switch utils.CheckResourceOwnership(existing, obj) {
+		case utils.ResourceNotManaged:
+			log.Info("Resource exists but is not managed by this operator, skipping update",
+				"name", obj.GetName(), "namespace", obj.GetNamespace())
+			return nil
+		case utils.ResourceAdoptable:
+			log.Info("Adopting orphaned resource",
+				"name", obj.GetName(), "namespace", obj.GetNamespace())
+		}
+
+		obj.SetResourceVersion(existing.GetResourceVersion())
 		return c.Update(ctx, obj)
 	}
 	return err

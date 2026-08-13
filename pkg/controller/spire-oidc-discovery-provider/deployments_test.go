@@ -399,6 +399,11 @@ func TestReconcileDeployment(t *testing.T) {
 				Name:            "spire-spiffe-oidc-discovery-provider",
 				Namespace:       utils.GetOperatorNamespace(),
 				ResourceVersion: "123",
+				OwnerReferences: []metav1.OwnerReference{{
+					Kind: "SpireOIDCDiscoveryProvider",
+					Name: "cluster",
+					UID:  "test-uid",
+				}},
 			},
 			Spec: appsv1.DeploymentSpec{
 				Replicas: &replicas,
@@ -437,6 +442,11 @@ func TestReconcileDeployment(t *testing.T) {
 				Name:            "spire-spiffe-oidc-discovery-provider",
 				Namespace:       utils.GetOperatorNamespace(),
 				ResourceVersion: "123",
+				OwnerReferences: []metav1.OwnerReference{{
+					Kind: "SpireOIDCDiscoveryProvider",
+					Name: "cluster",
+					UID:  "test-uid",
+				}},
 			},
 			Spec: appsv1.DeploymentSpec{
 				Replicas: &replicas,
@@ -533,6 +543,7 @@ func newDeploymentTestReconciler(fakeClient *fakes.FakeCustomCtrlClient) *SpireO
 // createDeploymentTestOIDCCR creates a test SpireOIDCDiscoveryProvider for Deployment tests
 func createDeploymentTestOIDCCR() *v1alpha1.SpireOIDCDiscoveryProvider {
 	return &v1alpha1.SpireOIDCDiscoveryProvider{
+		TypeMeta: metav1.TypeMeta{Kind: "SpireOIDCDiscoveryProvider", APIVersion: "operator.openshift.io/v1alpha1"},
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "cluster",
 			UID:  "test-uid",

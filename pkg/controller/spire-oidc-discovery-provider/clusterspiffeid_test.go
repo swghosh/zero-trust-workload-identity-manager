@@ -98,6 +98,11 @@ func TestReconcileClusterSpiffeIDs(t *testing.T) {
 						Name:            "spire-oidc-discovery-provider",
 						ResourceVersion: "123",
 						Labels:          map[string]string{"old": "label"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Kind: "SpireOIDCDiscoveryProvider",
+							Name: "cluster",
+							UID:  "test-uid",
+						}},
 					},
 				}
 				fakeClient.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -193,6 +198,7 @@ func newClusterSpiffeIDTestReconciler(fakeClient *fakes.FakeCustomCtrlClient) *S
 
 func createClusterSpiffeIDTestOIDCCR() *v1alpha1.SpireOIDCDiscoveryProvider {
 	return &v1alpha1.SpireOIDCDiscoveryProvider{
+		TypeMeta: metav1.TypeMeta{Kind: "SpireOIDCDiscoveryProvider", APIVersion: "operator.openshift.io/v1alpha1"},
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "cluster",
 			UID:  "test-uid",

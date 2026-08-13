@@ -482,7 +482,10 @@ func TestReconcileClusterRole(t *testing.T) {
 					ObjectMeta: metav1.ObjectMeta{
 						Name:            "spire-server",
 						ResourceVersion: "123",
-						Labels:          map[string]string{"old-label": "old-value"},
+						Labels: map[string]string{
+							"old-label":                utils.AppManagedByLabelValue,
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -595,7 +598,10 @@ func TestReconcileClusterRoleBinding(t *testing.T) {
 					ObjectMeta: metav1.ObjectMeta{
 						Name:            "spire-server",
 						ResourceVersion: "123",
-						Labels:          map[string]string{"old": "label"},
+						Labels: map[string]string{
+							"old":                      "label",
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -622,7 +628,10 @@ func TestReconcileClusterRoleBinding(t *testing.T) {
 					ObjectMeta: metav1.ObjectMeta{
 						Name:            "spire-server",
 						ResourceVersion: "123",
-						Labels:          map[string]string{"old": "label"},
+						Labels: map[string]string{
+							"old":                      "label",
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -762,7 +771,10 @@ func TestReconcileSpireBundleRole(t *testing.T) {
 						Name:            "spire-bundle",
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
-						Labels:          map[string]string{"old": "label"},
+						Labels: map[string]string{
+							"old":                      "label",
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -864,7 +876,10 @@ func TestReconcileSpireBundleRoleBinding(t *testing.T) {
 						Name:            "spire-bundle",
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
-						Labels:          map[string]string{"old": "label"},
+						Labels: map[string]string{
+							"old":                      "label",
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -1116,7 +1131,10 @@ func TestReconcileControllerManagerClusterRoleBinding(t *testing.T) {
 					ObjectMeta: metav1.ObjectMeta{
 						Name:            "spire-controller-manager",
 						ResourceVersion: "123",
-						Labels:          map[string]string{"old": "label"},
+						Labels: map[string]string{
+							"old":                      "label",
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -1143,7 +1161,10 @@ func TestReconcileControllerManagerClusterRoleBinding(t *testing.T) {
 					ObjectMeta: metav1.ObjectMeta{
 						Name:            "spire-controller-manager",
 						ResourceVersion: "123",
-						Labels:          map[string]string{"old": "label"},
+						Labels: map[string]string{
+							"old":                      "label",
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -1252,7 +1273,10 @@ func TestReconcileLeaderElectionRole(t *testing.T) {
 						Name:            "spire-controller-manager-leader-election",
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
-						Labels:          map[string]string{"old": "label"},
+						Labels: map[string]string{
+							"old":                      "label",
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -1280,7 +1304,10 @@ func TestReconcileLeaderElectionRole(t *testing.T) {
 						Name:            "spire-controller-manager-leader-election",
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
-						Labels:          map[string]string{"old": "label"},
+						Labels: map[string]string{
+							"old":                      "label",
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -1389,7 +1416,10 @@ func TestReconcileLeaderElectionRoleBinding(t *testing.T) {
 						Name:            "spire-controller-manager-leader-election",
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
-						Labels:          map[string]string{"old": "label"},
+						Labels: map[string]string{
+							"old":                      "label",
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -1417,7 +1447,10 @@ func TestReconcileLeaderElectionRoleBinding(t *testing.T) {
 						Name:            "spire-controller-manager-leader-election",
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
-						Labels:          map[string]string{"old": "label"},
+						Labels: map[string]string{
+							"old":                      "label",
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -1723,6 +1756,9 @@ func TestReconcileExternalCertRole(t *testing.T) {
 						ObjectMeta: metav1.ObjectMeta{
 							Name:      utils.SpireServerExternalCertRoleName,
 							Namespace: utils.GetOperatorNamespace(),
+							Labels: map[string]string{
+								utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+							},
 						},
 						Rules: []rbacv1.PolicyRule{{
 							APIGroups:     []string{""},
@@ -1758,7 +1794,7 @@ func TestReconcileExternalCertRole(t *testing.T) {
 							Name:      utils.SpireServerExternalCertRoleName,
 							Namespace: utils.GetOperatorNamespace(),
 							OwnerReferences: []metav1.OwnerReference{{
-								APIVersion: "ztwim.openshift.io/v1alpha1",
+								APIVersion: "operator.openshift.io/v1alpha1",
 								Kind:       "SpireServer",
 								Name:       "test-server",
 								UID:        "test-uid",
@@ -1797,7 +1833,7 @@ func TestReconcileExternalCertRole(t *testing.T) {
 				desiredRole := getSpireServerExternalCertRole(nil)
 				desiredRole.Rules[0].ResourceNames = []string{"test-secret"}
 				desiredRole.OwnerReferences = []metav1.OwnerReference{{
-					APIVersion: "ztwim.openshift.io/v1alpha1",
+					APIVersion: "operator.openshift.io/v1alpha1",
 					Kind:       "SpireServer",
 					Name:       "test-server",
 					UID:        "test-uid",
@@ -1859,6 +1895,9 @@ func TestReconcileExternalCertRole(t *testing.T) {
 						ObjectMeta: metav1.ObjectMeta{
 							Name:      utils.SpireServerExternalCertRoleName,
 							Namespace: utils.GetOperatorNamespace(),
+							Labels: map[string]string{
+								utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+							},
 						},
 						Rules: []rbacv1.PolicyRule{{
 							APIGroups:     []string{""},
@@ -1876,6 +1915,9 @@ func TestReconcileExternalCertRole(t *testing.T) {
 					ObjectMeta: metav1.ObjectMeta{
 						Name:      utils.SpireServerExternalCertRoleName,
 						Namespace: utils.GetOperatorNamespace(),
+						Labels: map[string]string{
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 					Rules: []rbacv1.PolicyRule{{
 						APIGroups:     []string{""},
@@ -1972,7 +2014,10 @@ func TestReconcileExternalCertRoleBinding(t *testing.T) {
 						ObjectMeta: metav1.ObjectMeta{
 							Name:      utils.SpireServerExternalCertRoleBindingName,
 							Namespace: utils.GetOperatorNamespace(),
-							Labels:    map[string]string{"old": "label"},
+							Labels: map[string]string{
+								"old":                      "label",
+								utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+							},
 						},
 						Subjects: []rbacv1.Subject{{Kind: "ServiceAccount", Name: "old-sa"}},
 						RoleRef:  rbacv1.RoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "Role", Name: "old"},
@@ -1995,7 +2040,7 @@ func TestReconcileExternalCertRoleBinding(t *testing.T) {
 							Namespace: utils.GetOperatorNamespace(),
 							Labels:    map[string]string{"old": "label"},
 							OwnerReferences: []metav1.OwnerReference{{
-								APIVersion: "ztwim.openshift.io/v1alpha1",
+								APIVersion: "operator.openshift.io/v1alpha1",
 								Kind:       "SpireServer",
 								Name:       "test-server",
 								UID:        "test-uid",
@@ -2027,7 +2072,7 @@ func TestReconcileExternalCertRoleBinding(t *testing.T) {
 			setupObjects: func() []client.Object {
 				desiredRB := getSpireServerExternalCertRoleBinding(nil)
 				desiredRB.OwnerReferences = []metav1.OwnerReference{{
-					APIVersion: "ztwim.openshift.io/v1alpha1",
+					APIVersion: "operator.openshift.io/v1alpha1",
 					Kind:       "SpireServer",
 					Name:       "test-server",
 					UID:        "test-uid",
@@ -2085,6 +2130,9 @@ func TestReconcileExternalCertRoleBinding(t *testing.T) {
 						ObjectMeta: metav1.ObjectMeta{
 							Name:      utils.SpireServerExternalCertRoleBindingName,
 							Namespace: utils.GetOperatorNamespace(),
+							Labels: map[string]string{
+								utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+							},
 						},
 						Subjects: []rbacv1.Subject{{Kind: "ServiceAccount", Name: "old-sa"}},
 						RoleRef:  rbacv1.RoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "Role", Name: "old"},
@@ -2098,6 +2146,9 @@ func TestReconcileExternalCertRoleBinding(t *testing.T) {
 					ObjectMeta: metav1.ObjectMeta{
 						Name:      utils.SpireServerExternalCertRoleBindingName,
 						Namespace: utils.GetOperatorNamespace(),
+						Labels: map[string]string{
+							utils.AppManagedByLabelKey: utils.AppManagedByLabelValue,
+						},
 					},
 					Subjects: []rbacv1.Subject{{Kind: "ServiceAccount", Name: "old-sa"}},
 					RoleRef:  rbacv1.RoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "Role", Name: "old"},

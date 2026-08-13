@@ -111,6 +111,20 @@ func (r *SpireAgentReconciler) reconcileSCC(ctx context.Context, agent *v1alpha1
 		desired.UserNamespaceLevel = existing.UserNamespaceLevel
 	}
 
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, agent) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "SecurityContextConstraints", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(agent, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "SecurityContextConstraints", "name", existing.GetName())
+	}
+
 	// Resource exists, check if we need to update
 	if !utils.ResourceNeedsUpdate(existing, desired) {
 		r.log.V(1).Info("SecurityContextConstraints is up to date", "name", desired.Name)

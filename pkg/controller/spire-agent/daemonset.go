@@ -45,6 +45,20 @@ func (r *SpireAgentReconciler) reconcileDaemonSet(ctx context.Context, agent *v1
 		if createOnlyMode {
 			r.log.Info("Skipping DaemonSet update due to create-only mode")
 		} else {
+			// Verify ownership before updating
+			switch utils.CheckResourceOwnership(&existingSpireAgentDaemonSet, agent) {
+			case utils.ResourceNotManaged:
+				r.log.Info("Resource exists but is not managed by this operator, skipping update",
+					"kind", "DaemonSet", "name", existingSpireAgentDaemonSet.GetName(), "namespace", existingSpireAgentDaemonSet.GetNamespace())
+				return nil
+			case utils.ResourceAdoptable:
+				if err := controllerutil.SetControllerReference(agent, &existingSpireAgentDaemonSet, r.scheme); err != nil {
+					r.log.Error(err, "failed to adopt orphaned resource")
+					return err
+				}
+				r.log.Info("Adopted orphaned DaemonSet", "name", existingSpireAgentDaemonSet.GetName())
+			}
+
 			spireAgentDaemonset.ResourceVersion = existingSpireAgentDaemonSet.ResourceVersion
 			if err = r.ctrlClient.Update(ctx, spireAgentDaemonset); err != nil {
 				r.log.Error(err, "failed to update spire agent DaemonSet")

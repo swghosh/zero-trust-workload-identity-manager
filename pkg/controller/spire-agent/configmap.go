@@ -54,6 +54,20 @@ func (r *SpireAgentReconciler) reconcileConfigMap(ctx context.Context, agent *v1
 		if createOnlyMode {
 			r.log.Info("Skipping ConfigMap update due to create-only mode")
 		} else {
+			// Verify ownership before updating
+			switch utils.CheckResourceOwnership(&existingSpireAgentCM, agent) {
+			case utils.ResourceNotManaged:
+				r.log.Info("Resource exists but is not managed by this operator, skipping update",
+					"kind", "ConfigMap", "name", existingSpireAgentCM.GetName(), "namespace", existingSpireAgentCM.GetNamespace())
+				return "", nil
+			case utils.ResourceAdoptable:
+				if err := controllerutil.SetControllerReference(agent, &existingSpireAgentCM, r.scheme); err != nil {
+					r.log.Error(err, "failed to adopt orphaned resource")
+					return "", err
+				}
+				r.log.Info("Adopted orphaned ConfigMap", "name", existingSpireAgentCM.GetName())
+			}
+
 			spireAgentConfigMap.ResourceVersion = existingSpireAgentCM.ResourceVersion
 			if err = r.ctrlClient.Update(ctx, spireAgentConfigMap); err != nil {
 				r.log.Error(err, "failed to update spire-agent config map")

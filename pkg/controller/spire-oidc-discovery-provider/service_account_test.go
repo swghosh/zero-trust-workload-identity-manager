@@ -192,6 +192,7 @@ func TestReconcileServiceAccount(t *testing.T) {
 		{
 			name: "update success",
 			oidc: &v1alpha1.SpireOIDCDiscoveryProvider{
+				TypeMeta:   metav1.TypeMeta{Kind: "SpireOIDCDiscoveryProvider", APIVersion: "operator.openshift.io/v1alpha1"},
 				ObjectMeta: metav1.ObjectMeta{Name: "cluster", UID: "test-uid"},
 				Spec: v1alpha1.SpireOIDCDiscoveryProviderSpec{
 					CommonConfig: v1alpha1.CommonConfig{
@@ -206,6 +207,11 @@ func TestReconcileServiceAccount(t *testing.T) {
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
 						Labels:          map[string]string{"old-label": "old-value"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Kind: "SpireOIDCDiscoveryProvider",
+							Name: "cluster",
+							UID:  "test-uid",
+						}},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -221,6 +227,7 @@ func TestReconcileServiceAccount(t *testing.T) {
 		{
 			name: "update error",
 			oidc: &v1alpha1.SpireOIDCDiscoveryProvider{
+				TypeMeta:   metav1.TypeMeta{Kind: "SpireOIDCDiscoveryProvider", APIVersion: "operator.openshift.io/v1alpha1"},
 				ObjectMeta: metav1.ObjectMeta{Name: "cluster", UID: "test-uid"},
 				Spec: v1alpha1.SpireOIDCDiscoveryProviderSpec{
 					CommonConfig: v1alpha1.CommonConfig{
@@ -235,6 +242,11 @@ func TestReconcileServiceAccount(t *testing.T) {
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
 						Labels:          map[string]string{"old-label": "old-value"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Kind: "SpireOIDCDiscoveryProvider",
+							Name: "cluster",
+							UID:  "test-uid",
+						}},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {

@@ -54,6 +54,19 @@ func (r *SpireServerReconciler) reconcileStatefulSet(ctx context.Context, server
 		if createOnlyMode {
 			r.log.Info("Skipping StatefulSet update due to create-only mode")
 		} else {
+			// Verify ownership before updating
+			switch utils.CheckResourceOwnership(&existingSTS, server) {
+			case utils.ResourceNotManaged:
+				r.log.Info("Resource exists but is not managed by this operator, skipping update",
+					"kind", "StatefulSet", "name", existingSTS.GetName(), "namespace", existingSTS.GetNamespace())
+				return nil
+			case utils.ResourceAdoptable:
+				if err := controllerutil.SetControllerReference(server, &existingSTS, r.scheme); err != nil {
+					r.log.Error(err, "failed to adopt orphaned resource")
+					return err
+				}
+				r.log.Info("Adopted orphaned StatefulSet", "name", existingSTS.GetName())
+			}
 			sts.ResourceVersion = existingSTS.ResourceVersion
 			if err = r.ctrlClient.Update(ctx, sts); err != nil {
 				statusMgr.AddCondition(StatefulSetAvailable, "SpireServerStatefulSetUpdateFailed",

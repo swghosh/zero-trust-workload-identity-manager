@@ -69,6 +69,20 @@ func (r *SpireServerReconciler) reconcileWebhook(ctx context.Context, server *v1
 		return nil
 	}
 
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, server) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "ValidatingWebhookConfiguration", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(server, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "ValidatingWebhookConfiguration", "name", existing.GetName())
+	}
+
 	// Preserve Kubernetes-managed fields from existing resource BEFORE comparison
 	desired.ResourceVersion = existing.ResourceVersion
 

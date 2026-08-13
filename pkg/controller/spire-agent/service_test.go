@@ -200,6 +200,10 @@ func TestReconcileAgentService(t *testing.T) {
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
 						Labels:          map[string]string{"old-label": "old-value"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Name: "cluster",
+							UID:  "test-uid",
+						}},
 					},
 					Spec: corev1.ServiceSpec{ClusterIP: "10.0.0.1"},
 				}
@@ -230,6 +234,10 @@ func TestReconcileAgentService(t *testing.T) {
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
 						Labels:          map[string]string{"old-label": "old-value"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Name: "cluster",
+							UID:  "test-uid",
+						}},
 					},
 					Spec: corev1.ServiceSpec{ClusterIP: "10.0.0.1"},
 				}

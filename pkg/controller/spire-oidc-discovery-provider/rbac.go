@@ -88,6 +88,20 @@ func (r *SpireOidcDiscoveryProviderReconciler) reconcileExternalCertRole(ctx con
 		return nil
 	}
 
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, oidc) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "Role", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(oidc, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "Role", "name", existing.GetName())
+	}
+
 	// Check if update is needed
 	if !utils.ResourceNeedsUpdate(existing, desired) {
 		r.log.V(1).Info("External cert Role is up to date", "name", desired.Name)
@@ -151,6 +165,20 @@ func (r *SpireOidcDiscoveryProviderReconciler) reconcileExternalCertRoleBinding(
 	if createOnlyMode {
 		r.log.V(1).Info("External cert RoleBinding exists, skipping update due to create-only mode", "name", desired.Name)
 		return nil
+	}
+
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, oidc) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "RoleBinding", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(oidc, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "RoleBinding", "name", existing.GetName())
 	}
 
 	// Check if update is needed

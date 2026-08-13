@@ -8,6 +8,7 @@ import (
 	kerrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
@@ -66,6 +67,20 @@ func (r *SpireOidcDiscoveryProviderReconciler) reconcileRoute(ctx context.Contex
 			if createOnlyMode {
 				r.log.Info("Skipping Route update due to create-only mode", "Namespace", route.Namespace, "Name", route.Name)
 			} else {
+				// Verify ownership before updating
+				switch utils.CheckResourceOwnership(&existingRoute, oidc) {
+				case utils.ResourceNotManaged:
+					r.log.Info("Resource exists but is not managed by this operator, skipping update",
+						"kind", "Route", "name", existingRoute.GetName(), "namespace", existingRoute.GetNamespace())
+					return nil
+				case utils.ResourceAdoptable:
+					if err := controllerutil.SetControllerReference(oidc, &existingRoute, r.scheme); err != nil {
+						r.log.Error(err, "failed to adopt orphaned resource")
+						return err
+					}
+					r.log.Info("Adopted orphaned resource", "kind", "Route", "name", existingRoute.GetName())
+				}
+
 				err = r.ctrlClient.Update(ctx, route)
 				if err != nil {
 					statusMgr.AddCondition(RouteAvailable, "ManagedRouteUpdateFailed",

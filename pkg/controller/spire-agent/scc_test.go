@@ -205,6 +205,10 @@ func TestReconcileSCC(t *testing.T) {
 						Name:            "spire-agent",
 						ResourceVersion: "123",
 						Labels:          map[string]string{"old-label": "old-value"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Name: "cluster",
+							UID:  "test-uid",
+						}},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -233,6 +237,10 @@ func TestReconcileSCC(t *testing.T) {
 						Name:            "spire-agent",
 						ResourceVersion: "123",
 						Labels:          map[string]string{"old-label": "old-value"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Name: "cluster",
+							UID:  "test-uid",
+						}},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -318,6 +326,10 @@ func TestReconcileSCC_PreservesExistingFields(t *testing.T) {
 			Name:            "spire-agent",
 			ResourceVersion: "123",
 			Labels:          map[string]string{"old-label": "old-value"},
+			OwnerReferences: []metav1.OwnerReference{{
+				Name: "cluster",
+				UID:  "test-uid",
+			}},
 		},
 		Priority:           func() *int32 { p := int32(10); return &p }(),
 		UserNamespaceLevel: "pod",

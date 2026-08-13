@@ -922,6 +922,7 @@ func TestReconcileRoute_UpdateSuccess(t *testing.T) {
 	reconciler := newRouteTestReconciler(fakeClient)
 
 	oidc := &v1alpha1.SpireOIDCDiscoveryProvider{
+		TypeMeta: metav1.TypeMeta{Kind: "SpireOIDCDiscoveryProvider", APIVersion: "operator.openshift.io/v1alpha1"},
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "cluster",
 			UID:  "test-uid",
@@ -937,6 +938,11 @@ func TestReconcileRoute_UpdateSuccess(t *testing.T) {
 			Name:            "spire-oidc-discovery-provider",
 			Namespace:       utils.GetOperatorNamespace(),
 			ResourceVersion: "123",
+			OwnerReferences: []metav1.OwnerReference{{
+				Kind: "SpireOIDCDiscoveryProvider",
+				Name: "cluster",
+				UID:  "test-uid",
+			}},
 		},
 		Spec: routev1.RouteSpec{
 			Host: "old.example.com", // Different host to trigger update
@@ -968,6 +974,7 @@ func TestReconcileRoute_UpdateError(t *testing.T) {
 	reconciler := newRouteTestReconciler(fakeClient)
 
 	oidc := &v1alpha1.SpireOIDCDiscoveryProvider{
+		TypeMeta: metav1.TypeMeta{Kind: "SpireOIDCDiscoveryProvider", APIVersion: "operator.openshift.io/v1alpha1"},
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "cluster",
 			UID:  "test-uid",
@@ -983,6 +990,11 @@ func TestReconcileRoute_UpdateError(t *testing.T) {
 			Name:            "spire-oidc-discovery-provider",
 			Namespace:       utils.GetOperatorNamespace(),
 			ResourceVersion: "123",
+			OwnerReferences: []metav1.OwnerReference{{
+				Kind: "SpireOIDCDiscoveryProvider",
+				Name: "cluster",
+				UID:  "test-uid",
+			}},
 		},
 		Spec: routev1.RouteSpec{
 			Host: "old.example.com", // Different host to trigger update

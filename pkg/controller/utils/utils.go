@@ -336,6 +336,65 @@ func NeedsOwnerReferenceUpdate(obj client.Object, expectedOwner client.Object) b
 	return true
 }
 
+// OwnershipStatus represents the ownership state of an existing resource relative to the operator.
+type OwnershipStatus int
+
+const (
+	ResourceOwnedByOperator OwnershipStatus = iota
+	ResourceAdoptable
+	ResourceNotManaged
+)
+
+// CheckResourceOwnership determines the ownership status of an existing resource.
+// Returns ResourceOwnedByOperator if OwnerReferences match the expected owner,
+// ResourceAdoptable if the managed-by label is present but OwnerReference is missing,
+// or ResourceNotManaged if the resource belongs to a different entity.
+func CheckResourceOwnership(existing client.Object, expectedOwner client.Object) OwnershipStatus {
+	if IsOwnedByOperator(existing, expectedOwner) {
+		return ResourceOwnedByOperator
+	}
+	if IsAdoptable(existing, expectedOwner) {
+		return ResourceAdoptable
+	}
+	return ResourceNotManaged
+}
+
+// IsOwnedByOperator checks if an existing resource's OwnerReferences include the
+// expected owner (matched by UID, Name, and Kind). Returns true when the resource
+// is owned by the given owner, false otherwise.
+func IsOwnedByOperator(existing client.Object, expectedOwner client.Object) bool {
+	owners := existing.GetOwnerReferences()
+	if len(owners) == 0 {
+		return false
+	}
+
+	expectedUID := expectedOwner.GetUID()
+	expectedName := expectedOwner.GetName()
+	expectedKind := expectedOwner.GetObjectKind().GroupVersionKind().Kind
+
+	for _, owner := range owners {
+		if owner.UID == expectedUID && owner.Name == expectedName && owner.Kind == expectedKind {
+			return true
+		}
+	}
+	return false
+}
+
+// IsAdoptable checks if an existing resource has the operator's managed-by label
+// but lacks an OwnerReference pointing to the expected owner. Such resources are
+// candidates for adoption (e.g., leftovers from a previous operator installation).
+func IsAdoptable(existing client.Object, expectedOwner client.Object) bool {
+	labels := existing.GetLabels()
+	if labels == nil {
+		return false
+	}
+	managedByVal, hasManagedBy := labels[AppManagedByLabelKey]
+	if !hasManagedBy || managedByVal != AppManagedByLabelValue {
+		return false
+	}
+	return !IsOwnedByOperator(existing, expectedOwner)
+}
+
 // GenerationOrOwnerReferenceChangedPredicate triggers reconciliation when either:
 // 1. The resource generation changes (spec/status changes)
 // 2. Owner references change (removed/modified)

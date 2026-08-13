@@ -45,6 +45,20 @@ func (r *SpireOidcDiscoveryProviderReconciler) reconcileDeployment(ctx context.C
 		if createOnlyMode {
 			r.log.Info("Skipping Deployment update due to create-only mode")
 		} else {
+			// Verify ownership before updating
+			switch utils.CheckResourceOwnership(&existingSpireOidcDeployment, oidc) {
+			case utils.ResourceNotManaged:
+				r.log.Info("Resource exists but is not managed by this operator, skipping update",
+					"kind", "Deployment", "name", existingSpireOidcDeployment.GetName(), "namespace", existingSpireOidcDeployment.GetNamespace())
+				return nil
+			case utils.ResourceAdoptable:
+				if err := controllerutil.SetControllerReference(oidc, &existingSpireOidcDeployment, r.scheme); err != nil {
+					r.log.Error(err, "failed to adopt orphaned resource")
+					return err
+				}
+				r.log.Info("Adopted orphaned resource", "kind", "Deployment", "name", existingSpireOidcDeployment.GetName())
+			}
+
 			deployment.ResourceVersion = existingSpireOidcDeployment.ResourceVersion
 			if err = r.ctrlClient.Update(ctx, deployment); err != nil {
 				r.log.Error(err, "Failed to update spire oidc discovery provider deployment")

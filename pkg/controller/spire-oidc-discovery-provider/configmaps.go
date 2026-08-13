@@ -54,6 +54,20 @@ func (r *SpireOidcDiscoveryProviderReconciler) reconcileConfigMap(ctx context.Co
 		if createOnlyMode {
 			r.log.Info("Skipping ConfigMap update due to create-only mode", "Namespace", cm.Namespace, "Name", cm.Name)
 		} else {
+			// Verify ownership before updating
+			switch utils.CheckResourceOwnership(&existingOidcCm, oidc) {
+			case utils.ResourceNotManaged:
+				r.log.Info("Resource exists but is not managed by this operator, skipping update",
+					"kind", "ConfigMap", "name", existingOidcCm.GetName(), "namespace", existingOidcCm.GetNamespace())
+				return "", nil
+			case utils.ResourceAdoptable:
+				if err := controllerutil.SetControllerReference(oidc, &existingOidcCm, r.scheme); err != nil {
+					r.log.Error(err, "failed to adopt orphaned resource")
+					return "", err
+				}
+				r.log.Info("Adopted orphaned resource", "kind", "ConfigMap", "name", existingOidcCm.GetName())
+			}
+
 			cm.ResourceVersion = existingOidcCm.ResourceVersion
 			if err = r.ctrlClient.Update(ctx, cm); err != nil {
 				r.log.Error(err, "Failed to update ConfigMap", "Namespace", cm.Namespace, "Name", cm.Name)

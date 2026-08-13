@@ -205,6 +205,7 @@ func TestReconcileService(t *testing.T) {
 		{
 			name: "update success",
 			oidc: &v1alpha1.SpireOIDCDiscoveryProvider{
+				TypeMeta:   metav1.TypeMeta{Kind: "SpireOIDCDiscoveryProvider", APIVersion: "operator.openshift.io/v1alpha1"},
 				ObjectMeta: metav1.ObjectMeta{Name: "cluster", UID: "test-uid"},
 				Spec: v1alpha1.SpireOIDCDiscoveryProviderSpec{
 					CommonConfig: v1alpha1.CommonConfig{
@@ -219,6 +220,11 @@ func TestReconcileService(t *testing.T) {
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
 						Labels:          map[string]string{"old-label": "old-value"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Kind: "SpireOIDCDiscoveryProvider",
+							Name: "cluster",
+							UID:  "test-uid",
+						}},
 					},
 					Spec: corev1.ServiceSpec{ClusterIP: "10.0.0.1"},
 				}
@@ -235,6 +241,7 @@ func TestReconcileService(t *testing.T) {
 		{
 			name: "update error",
 			oidc: &v1alpha1.SpireOIDCDiscoveryProvider{
+				TypeMeta:   metav1.TypeMeta{Kind: "SpireOIDCDiscoveryProvider", APIVersion: "operator.openshift.io/v1alpha1"},
 				ObjectMeta: metav1.ObjectMeta{Name: "cluster", UID: "test-uid"},
 				Spec: v1alpha1.SpireOIDCDiscoveryProviderSpec{
 					CommonConfig: v1alpha1.CommonConfig{
@@ -249,6 +256,11 @@ func TestReconcileService(t *testing.T) {
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
 						Labels:          map[string]string{"old-label": "old-value"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Kind: "SpireOIDCDiscoveryProvider",
+							Name: "cluster",
+							UID:  "test-uid",
+						}},
 					},
 					Spec: corev1.ServiceSpec{ClusterIP: "10.0.0.1"},
 				}

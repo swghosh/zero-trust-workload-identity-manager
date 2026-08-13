@@ -120,6 +120,20 @@ func (r *SpireServerReconciler) reconcileClusterRole(ctx context.Context, server
 		return nil
 	}
 
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, server) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "ClusterRole", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(server, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "ClusterRole", "name", existing.GetName())
+	}
+
 	// Check if update is needed
 	if !utils.ResourceNeedsUpdate(existing, desired) {
 		r.log.V(1).Info("ClusterRole is up to date", "name", desired.Name)
@@ -183,6 +197,20 @@ func (r *SpireServerReconciler) reconcileClusterRoleBinding(ctx context.Context,
 	if createOnlyMode {
 		r.log.V(1).Info("ClusterRoleBinding exists, skipping update due to create-only mode", "name", desired.Name)
 		return nil
+	}
+
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, server) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "ClusterRoleBinding", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(server, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "ClusterRoleBinding", "name", existing.GetName())
 	}
 
 	// Check if update is needed
@@ -250,6 +278,20 @@ func (r *SpireServerReconciler) reconcileSpireBundleRole(ctx context.Context, se
 		return nil
 	}
 
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, server) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "Role", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(server, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "Role", "name", existing.GetName())
+	}
+
 	// Check if update is needed
 	if !utils.ResourceNeedsUpdate(existing, desired) {
 		r.log.V(1).Info("Role is up to date", "name", desired.Name)
@@ -313,6 +355,20 @@ func (r *SpireServerReconciler) reconcileSpireBundleRoleBinding(ctx context.Cont
 	if createOnlyMode {
 		r.log.V(1).Info("RoleBinding exists, skipping update due to create-only mode", "name", desired.Name)
 		return nil
+	}
+
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, server) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "RoleBinding", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(server, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "RoleBinding", "name", existing.GetName())
 	}
 
 	// Check if update is needed
@@ -380,6 +436,20 @@ func (r *SpireServerReconciler) reconcileControllerManagerClusterRole(ctx contex
 		return nil
 	}
 
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, server) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "ClusterRole", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(server, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "ClusterRole", "name", existing.GetName())
+	}
+
 	// Check if update is needed
 	if !utils.ResourceNeedsUpdate(existing, desired) {
 		r.log.V(1).Info("ClusterRole is up to date", "name", desired.Name)
@@ -443,6 +513,20 @@ func (r *SpireServerReconciler) reconcileControllerManagerClusterRoleBinding(ctx
 	if createOnlyMode {
 		r.log.V(1).Info("ClusterRoleBinding exists, skipping update due to create-only mode", "name", desired.Name)
 		return nil
+	}
+
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, server) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "ClusterRoleBinding", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(server, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "ClusterRoleBinding", "name", existing.GetName())
 	}
 
 	// Check if update is needed
@@ -510,6 +594,20 @@ func (r *SpireServerReconciler) reconcileLeaderElectionRole(ctx context.Context,
 		return nil
 	}
 
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, server) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "Role", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(server, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "Role", "name", existing.GetName())
+	}
+
 	// Check if update is needed
 	if !utils.ResourceNeedsUpdate(existing, desired) {
 		r.log.V(1).Info("Role is up to date", "name", desired.Name)
@@ -573,6 +671,20 @@ func (r *SpireServerReconciler) reconcileLeaderElectionRoleBinding(ctx context.C
 	if createOnlyMode {
 		r.log.V(1).Info("RoleBinding exists, skipping update due to create-only mode", "name", desired.Name)
 		return nil
+	}
+
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, server) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "RoleBinding", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(server, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "RoleBinding", "name", existing.GetName())
 	}
 
 	// Check if update is needed
@@ -734,6 +846,20 @@ func (r *SpireServerReconciler) reconcileExternalCertRole(ctx context.Context, s
 		return nil
 	}
 
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, server) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "Role", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(server, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "Role", "name", existing.GetName())
+	}
+
 	// Check if update is needed
 	if !utils.ResourceNeedsUpdate(existing, desired) {
 		r.log.V(1).Info("External cert Role is up to date", "name", desired.Name)
@@ -797,6 +923,20 @@ func (r *SpireServerReconciler) reconcileExternalCertRoleBinding(ctx context.Con
 	if createOnlyMode {
 		r.log.V(1).Info("External cert RoleBinding exists, skipping update due to create-only mode", "name", desired.Name)
 		return nil
+	}
+
+	// Verify ownership before updating
+	switch utils.CheckResourceOwnership(existing, server) {
+	case utils.ResourceNotManaged:
+		r.log.Info("Resource exists but is not managed by this operator, skipping update",
+			"kind", "RoleBinding", "name", existing.GetName(), "namespace", existing.GetNamespace())
+		return nil
+	case utils.ResourceAdoptable:
+		if err := controllerutil.SetControllerReference(server, existing, r.scheme); err != nil {
+			r.log.Error(err, "failed to adopt orphaned resource")
+			return err
+		}
+		r.log.Info("Adopted orphaned resource", "kind", "RoleBinding", "name", existing.GetName())
 	}
 
 	// Check if update is needed

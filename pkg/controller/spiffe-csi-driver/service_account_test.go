@@ -132,6 +132,7 @@ func TestReconcileServiceAccount(t *testing.T) {
 		{
 			name: "update success",
 			driver: &v1alpha1.SpiffeCSIDriver{
+				TypeMeta:   metav1.TypeMeta{Kind: "SpiffeCSIDriver", APIVersion: "operator.openshift.io/v1alpha1"},
 				ObjectMeta: metav1.ObjectMeta{Name: "cluster", UID: "test-uid"},
 				Spec: v1alpha1.SpiffeCSIDriverSpec{
 					CommonConfig: v1alpha1.CommonConfig{
@@ -146,6 +147,11 @@ func TestReconcileServiceAccount(t *testing.T) {
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
 						Labels:          map[string]string{"old-label": "old-value"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Kind: "SpiffeCSIDriver",
+							Name: "cluster",
+							UID:  "test-uid",
+						}},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {
@@ -161,6 +167,7 @@ func TestReconcileServiceAccount(t *testing.T) {
 		{
 			name: "update error",
 			driver: &v1alpha1.SpiffeCSIDriver{
+				TypeMeta:   metav1.TypeMeta{Kind: "SpiffeCSIDriver", APIVersion: "operator.openshift.io/v1alpha1"},
 				ObjectMeta: metav1.ObjectMeta{Name: "cluster", UID: "test-uid"},
 				Spec: v1alpha1.SpiffeCSIDriverSpec{
 					CommonConfig: v1alpha1.CommonConfig{
@@ -175,6 +182,11 @@ func TestReconcileServiceAccount(t *testing.T) {
 						Namespace:       utils.GetOperatorNamespace(),
 						ResourceVersion: "123",
 						Labels:          map[string]string{"old-label": "old-value"},
+						OwnerReferences: []metav1.OwnerReference{{
+							Kind: "SpiffeCSIDriver",
+							Name: "cluster",
+							UID:  "test-uid",
+						}},
 					},
 				}
 				fc.GetStub = func(ctx context.Context, key client.ObjectKey, obj client.Object) error {

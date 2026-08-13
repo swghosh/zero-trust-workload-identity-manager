@@ -8,6 +8,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // Helper function to set environment variable and return cleanup function
@@ -992,4 +993,284 @@ func TestNeedsOwnerReferenceUpdate(t *testing.T) {
 			t.Error("Expected true when owner UID is different")
 		}
 	})
+}
+
+func TestCheckResourceOwnership(t *testing.T) {
+	owner := &corev1.ConfigMap{
+		TypeMeta: metav1.TypeMeta{Kind: "ConfigMap", APIVersion: "v1"},
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "my-cr",
+			UID:  types.UID("cr-uid-123"),
+		},
+	}
+
+	tests := []struct {
+		name     string
+		existing *corev1.ConfigMap
+		expected OwnershipStatus
+	}{
+		{
+			name: "owned by operator",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "res",
+					OwnerReferences: []metav1.OwnerReference{{
+						Kind: "ConfigMap", Name: "my-cr", UID: types.UID("cr-uid-123"),
+					}},
+				},
+			},
+			expected: ResourceOwnedByOperator,
+		},
+		{
+			name: "adoptable",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:   "res",
+					Labels: map[string]string{AppManagedByLabelKey: AppManagedByLabelValue},
+				},
+			},
+			expected: ResourceAdoptable,
+		},
+		{
+			name: "not managed",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "res",
+					OwnerReferences: []metav1.OwnerReference{{
+						Kind: "Deployment", Name: "other", UID: types.UID("other-uid"),
+					}},
+				},
+			},
+			expected: ResourceNotManaged,
+		},
+		{
+			name: "no labels no refs",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{Name: "res"},
+			},
+			expected: ResourceNotManaged,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := CheckResourceOwnership(tt.existing, owner)
+			if result != tt.expected {
+				t.Errorf("CheckResourceOwnership() = %v, want %v", result, tt.expected)
+			}
+		})
+	}
+}
+
+func TestIsOwnedByOperator(t *testing.T) {
+	owner := &corev1.ConfigMap{
+		TypeMeta: metav1.TypeMeta{Kind: "ConfigMap", APIVersion: "v1"},
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "my-cr",
+			UID:  types.UID("cr-uid-123"),
+		},
+	}
+
+	tests := []struct {
+		name     string
+		existing *corev1.ConfigMap
+		expected bool
+	}{
+		{
+			name: "owned by expected owner",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "resource",
+					OwnerReferences: []metav1.OwnerReference{{
+						Kind: "ConfigMap",
+						Name: "my-cr",
+						UID:  types.UID("cr-uid-123"),
+					}},
+				},
+			},
+			expected: true,
+		},
+		{
+			name: "owned by different owner",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "resource",
+					OwnerReferences: []metav1.OwnerReference{{
+						Kind: "Deployment",
+						Name: "other-app",
+						UID:  types.UID("other-uid"),
+					}},
+				},
+			},
+			expected: false,
+		},
+		{
+			name: "no owner references",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:            "resource",
+					OwnerReferences: nil,
+				},
+			},
+			expected: false,
+		},
+		{
+			name: "empty owner references",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:            "resource",
+					OwnerReferences: []metav1.OwnerReference{},
+				},
+			},
+			expected: false,
+		},
+		{
+			name: "multiple owners including expected",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "resource",
+					OwnerReferences: []metav1.OwnerReference{
+						{Kind: "Deployment", Name: "other", UID: types.UID("other-uid")},
+						{Kind: "ConfigMap", Name: "my-cr", UID: types.UID("cr-uid-123")},
+					},
+				},
+			},
+			expected: true,
+		},
+		{
+			name: "same name and kind but different UID",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "resource",
+					OwnerReferences: []metav1.OwnerReference{{
+						Kind: "ConfigMap",
+						Name: "my-cr",
+						UID:  types.UID("wrong-uid"),
+					}},
+				},
+			},
+			expected: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := IsOwnedByOperator(tt.existing, owner)
+			if result != tt.expected {
+				t.Errorf("IsOwnedByOperator() = %v, want %v", result, tt.expected)
+			}
+		})
+	}
+}
+
+func TestIsAdoptable(t *testing.T) {
+	owner := &corev1.ConfigMap{
+		TypeMeta: metav1.TypeMeta{Kind: "ConfigMap", APIVersion: "v1"},
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "my-cr",
+			UID:  types.UID("cr-uid-123"),
+		},
+	}
+
+	tests := []struct {
+		name     string
+		existing *corev1.ConfigMap
+		expected bool
+	}{
+		{
+			name: "adoptable: managed-by label present, no owner reference",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "resource",
+					Labels: map[string]string{
+						AppManagedByLabelKey: AppManagedByLabelValue,
+					},
+				},
+			},
+			expected: true,
+		},
+		{
+			name: "not adoptable: no managed-by label",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:   "resource",
+					Labels: map[string]string{"some-label": "some-value"},
+				},
+			},
+			expected: false,
+		},
+		{
+			name: "not adoptable: nil labels",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "resource",
+				},
+			},
+			expected: false,
+		},
+		{
+			name: "not adoptable: wrong managed-by value",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "resource",
+					Labels: map[string]string{
+						AppManagedByLabelKey: "some-other-operator",
+					},
+				},
+			},
+			expected: false,
+		},
+		{
+			name: "not adoptable: already owned by expected owner",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "resource",
+					Labels: map[string]string{
+						AppManagedByLabelKey: AppManagedByLabelValue,
+					},
+					OwnerReferences: []metav1.OwnerReference{{
+						Kind: "ConfigMap",
+						Name: "my-cr",
+						UID:  types.UID("cr-uid-123"),
+					}},
+				},
+			},
+			expected: false,
+		},
+		{
+			name: "adoptable: managed-by label present, owned by different entity",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "resource",
+					Labels: map[string]string{
+						AppManagedByLabelKey: AppManagedByLabelValue,
+					},
+					OwnerReferences: []metav1.OwnerReference{{
+						Kind: "Deployment",
+						Name: "other-app",
+						UID:  types.UID("other-uid"),
+					}},
+				},
+			},
+			expected: true,
+		},
+		{
+			name: "not adoptable: no labels and no owner references",
+			existing: &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "resource",
+				},
+			},
+			expected: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := IsAdoptable(tt.existing, owner)
+			if result != tt.expected {
+				t.Errorf("IsAdoptable() = %v, want %v", result, tt.expected)
+			}
+		})
+	}
 }
