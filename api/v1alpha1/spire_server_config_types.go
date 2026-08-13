@@ -87,10 +87,6 @@ type SpireServerSpec struct {
 	// +kubebuilder:validation:Enum=rsa-2048;rsa-4096;ec-p256;ec-p384
 	JWTKeyType string `json:"jwtKeyType,omitempty"`
 
-	// keyManager configures the SPIRE server key manager.
-	// +kubebuilder:validation:Optional
-	KeyManager *KeyManager `json:"keyManager,omitempty"`
-
 	// caSubject contains subject information for the SPIRE CA.
 	// +kubebuilder:validation:Required
 	CASubject CASubject `json:"caSubject,omitempty"`
@@ -230,7 +226,7 @@ type ServingCertConfig struct {
 }
 
 // FederatesWithConfig represents a remote trust domain to federate with
-// +kubebuilder:validation:XValidation:rule="self.bundleEndpointProfile == 'https_spiffe' ? has(self.endpointSpiffeId) && self.endpointSpiffeId != '' : true",message="endpointSpiffeId is required when bundleEndpointProfile is https_spiffe"
+// +kubebuilder:validation:XValidation:rule="self.bundleEndpointProfile == 'https_spiffe' ? has(self.endpointSpiffeId) && self.endpointSpiffeId != ” : true",message="endpointSpiffeId is required when bundleEndpointProfile is https_spiffe"
 type FederatesWithConfig struct {
 	// trustDomain is the federated trust domain name
 	// +kubebuilder:validation:Required
@@ -324,21 +320,6 @@ type DataStore struct {
 	// +kubebuilder:validation:Enum:="true";"false"
 	// +kubebuilder:validation:Optional
 	DisableMigration string `json:"disableMigration"`
-}
-
-// KeyManager defines configuration for the SPIRE server key manager
-type KeyManager struct {
-	// diskEnabled enables the disk-based key manager.
-	// +kubebuilder:default:="true"
-	// +kubebuilder:validation:Enum:="true";"false"
-	// +kubebuilder:validation:Optional
-	DiskEnabled string `json:"diskEnabled,omitempty"`
-
-	// memoryEnabled enables the memory-based key manager
-	// +kubebuilder:default:="false"
-	// +kubebuilder:validation:Enum:="true";"false"
-	// +kubebuilder:validation:Optional
-	MemoryEnabled string `json:"memoryEnabled,omitempty"`
 }
 
 // CASubject defines the subject information for the SPIRE CA.

@@ -1223,7 +1223,7 @@ spec:
                       - message: endpointSpiffeId is required when bundleEndpointProfile
                           is https_spiffe
                         rule: 'self.bundleEndpointProfile == ''https_spiffe'' ? has(self.endpointSpiffeId)
-                          && self.endpointSpiffeId != '''' : true'
+                          && self.endpointSpiffeId != ” : true'
                     maxItems: 50
                     minItems: 1
                     type: array
@@ -1258,24 +1258,6 @@ spec:
                 - ec-p256
                 - ec-p384
                 type: string
-              keyManager:
-                description: keyManager configures the SPIRE server key manager.
-                properties:
-                  diskEnabled:
-                    default: "true"
-                    description: diskEnabled enables the disk-based key manager.
-                    enum:
-                    - "true"
-                    - "false"
-                    type: string
-                  memoryEnabled:
-                    default: "false"
-                    description: memoryEnabled enables the memory-based key manager
-                    enum:
-                    - "true"
-                    - "false"
-                    type: string
-                type: object
               labels:
                 additionalProperties:
                   type: string

@@ -258,6 +258,42 @@ func TestGenerateServerConfMap(t *testing.T) {
 	}
 }
 
+func TestGenerateServerConfMap_DiskKeyManagerAlwaysPresent(t *testing.T) {
+	config := createValidConfig()
+	validZTWIM := &v1alpha1.ZeroTrustWorkloadIdentityManager{
+		Spec: v1alpha1.ZeroTrustWorkloadIdentityManagerSpec{
+			TrustDomain:     "example.org",
+			BundleConfigMap: "spire-bundle",
+		},
+	}
+
+	confMap := generateServerConfMap(config, validZTWIM)
+
+	plugins, ok := confMap["plugins"].(map[string]interface{})
+	if !ok {
+		t.Fatal("Failed to get plugins section")
+	}
+
+	keyManagers, ok := plugins["KeyManager"].([]map[string]interface{})
+	if !ok || len(keyManagers) == 0 {
+		t.Fatal("Expected KeyManager plugin to be present in generated config")
+	}
+
+	diskPlugin, ok := keyManagers[0]["disk"].(map[string]interface{})
+	if !ok {
+		t.Fatal("Expected disk key manager plugin")
+	}
+
+	pluginData, ok := diskPlugin["plugin_data"].(map[string]interface{})
+	if !ok {
+		t.Fatal("Expected plugin_data in disk key manager")
+	}
+
+	if pluginData["keys_path"] != "/run/spire/data/keys.json" {
+		t.Errorf("Expected keys_path %q, got %v", "/run/spire/data/keys.json", pluginData["keys_path"])
+	}
+}
+
 func TestGenerateServerConfMapTTLFields(t *testing.T) {
 	tests := []struct {
 		name                 string
