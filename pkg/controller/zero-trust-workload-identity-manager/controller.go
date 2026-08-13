@@ -253,10 +253,15 @@ func (r *ZeroTrustWorkloadIdentityManagerReconciler) Reconcile(ctx context.Conte
 		statusMgr.AddCondition(OperandsAvailable, v1alpha1.ReasonReady,
 			"All operand CRs are ready",
 			metav1.ConditionTrue)
-		// Manually set Ready (don't let status manager auto-aggregate)
-		statusMgr.AddCondition(v1alpha1.Ready, v1alpha1.ReasonReady,
-			"All components are ready",
-			metav1.ConditionTrue)
+		if result.anyCreateOnlyModeEnabled {
+			statusMgr.AddCondition(v1alpha1.Ready, v1alpha1.ReasonReadyWithCreateOnly,
+				"All components are ready, but create-only mode is enabled on one or more operands",
+				metav1.ConditionTrue)
+		} else {
+			statusMgr.AddCondition(v1alpha1.Ready, v1alpha1.ReasonReady,
+				"All components are ready",
+				metav1.ConditionTrue)
+		}
 	} else if result.notCreatedCount > 0 && result.failedCount == 0 {
 		// Operands not created or still reconciling - use Progressing for both conditions
 		var pendingOperands []string

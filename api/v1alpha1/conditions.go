@@ -13,6 +13,8 @@ const (
 
 	// Ready is the condition type used to inform state of readiness of the
 	// operator to process spire enabling requests.
+	// When CreateOnlyMode is enabled on one or more operands, Ready is True
+	// with reason ReadyWithCreateOnlyMode to indicate a restricted operational state.
 	//   Status:
 	//   - True
 	//   - False
@@ -20,6 +22,7 @@ const (
 	//   - Progressing
 	//   - Failed
 	//   - Ready: operand successfully deployed and ready
+	//   - ReadyWithCreateOnlyMode: operands are ready but create-only mode is enabled
 	Ready string = "Ready"
 
 	// Upgradeable indicates whether the operator and operands are in a state
@@ -35,8 +38,9 @@ const (
 )
 
 const (
-	ReasonFailed           string = "Failed"
-	ReasonReady            string = "Ready"
-	ReasonInProgress       string = "Progressing"
-	ReasonOperandsNotReady string = "OperandsNotReady"
+	ReasonFailed              string = "Failed"
+	ReasonReady               string = "Ready"
+	ReasonReadyWithCreateOnly string = "ReadyWithCreateOnlyMode"
+	ReasonInProgress          string = "Progressing"
+	ReasonOperandsNotReady    string = "OperandsNotReady"
 )

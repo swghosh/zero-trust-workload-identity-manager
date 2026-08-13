@@ -50,6 +50,15 @@ func SetInitialReconciliationStatus(ctx context.Context, customClient customClie
 	}
 }
 
+// GetConditions returns a copy of the current conditions map
+func (m *Manager) GetConditions() map[string]Condition {
+	result := make(map[string]Condition, len(m.conditions))
+	for k, v := range m.conditions {
+		result[k] = v
+	}
+	return result
+}
+
 // AddCondition adds or updates a condition
 func (m *Manager) AddCondition(conditionType, reason, message string, status metav1.ConditionStatus) {
 	m.conditions[conditionType] = Condition{
@@ -62,15 +71,14 @@ func (m *Manager) AddCondition(conditionType, reason, message string, status met
 
 // SetReadyCondition sets the Ready condition based on all other conditions
 // Distinguishes between "Progressing" (normal startup/rollout) and "Failed" (actual errors)
+// When CreateOnlyMode is True, Ready reflects this restricted state via a qualified reason.
 func (m *Manager) SetReadyCondition() {
-	// Check if any condition (except Ready, Degraded, and CreateOnlyMode) is False
-	// Note: CreateOnlyMode=False is normal (disabled state), not a failure
 	hasProgressing := false
 	hasFailure := false
+	hasCreateOnlyMode := false
 	failureMessages := []string{}
 	progressingMessages := []string{}
 
-	// Reasons that indicate normal progress (not actual failures)
 	progressingReasons := map[string]bool{
 		"StatefulSetNotReady": true,
 		"DaemonSetNotReady":   true,
@@ -78,12 +86,16 @@ func (m *Manager) SetReadyCondition() {
 	}
 
 	for condType, cond := range m.conditions {
-		// Skip conditions that don't indicate operational health
-		if condType == v1alpha1.Ready || condType == v1alpha1.Degraded || condType == utils.CreateOnlyModeStatusType {
+		if condType == v1alpha1.Ready || condType == v1alpha1.Degraded {
+			continue
+		}
+		if condType == utils.CreateOnlyModeStatusType {
+			if cond.Status == metav1.ConditionTrue {
+				hasCreateOnlyMode = true
+			}
 			continue
 		}
 		if cond.Status == metav1.ConditionFalse {
-			// Check if this is a progressing reason or an actual failure
 			if progressingReasons[cond.Reason] {
 				hasProgressing = true
 				progressingMessages = append(progressingMessages, fmt.Sprintf("%s: %s", condType, cond.Message))
@@ -95,19 +107,21 @@ func (m *Manager) SetReadyCondition() {
 	}
 
 	if hasFailure {
-		// Actual failure - use Failed reason
 		message := "One or more components are not ready"
 		if len(failureMessages) > 0 {
-			message = failureMessages[0] // Show the first failure
+			message = failureMessages[0]
 		}
 		m.AddCondition(v1alpha1.Ready, v1alpha1.ReasonFailed, message, metav1.ConditionFalse)
 	} else if hasProgressing {
-		// Normal startup/rollout - use Progressing reason
 		message := "Components are starting up or rolling out"
 		if len(progressingMessages) > 0 {
-			message = progressingMessages[0] // Show the first progressing component
+			message = progressingMessages[0]
 		}
 		m.AddCondition(v1alpha1.Ready, v1alpha1.ReasonInProgress, message, metav1.ConditionFalse)
+	} else if hasCreateOnlyMode {
+		m.AddCondition(v1alpha1.Ready, v1alpha1.ReasonReadyWithCreateOnly,
+			"All components are ready, but create-only mode is enabled on one or more operands",
+			metav1.ConditionTrue)
 	} else {
 		m.AddCondition(v1alpha1.Ready, v1alpha1.ReasonReady, "All components are ready", metav1.ConditionTrue)
 	}

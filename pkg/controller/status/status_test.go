@@ -8,6 +8,7 @@ import (
 	"k8s.io/utils/pointer"
 
 	"github.com/openshift/zero-trust-workload-identity-manager/api/v1alpha1"
+	"github.com/openshift/zero-trust-workload-identity-manager/pkg/controller/utils"
 )
 
 func TestAddCondition(t *testing.T) {
@@ -157,6 +158,42 @@ func TestSetReadyCondition(t *testing.T) {
 			},
 			expectedStatus: metav1.ConditionTrue,
 			expectedReason: v1alpha1.ReasonReady,
+		},
+		{
+			name: "CreateOnlyMode True - should be ReadyWithCreateOnlyMode",
+			existingConditions: map[string]Condition{
+				"Component1":                   {Type: "Component1", Status: metav1.ConditionTrue, Reason: "OK", Message: "Good"},
+				utils.CreateOnlyModeStatusType: {Type: utils.CreateOnlyModeStatusType, Status: metav1.ConditionTrue, Reason: "CreateOnlyModeEnabled", Message: "Create-only mode enabled"},
+			},
+			expectedStatus: metav1.ConditionTrue,
+			expectedReason: v1alpha1.ReasonReadyWithCreateOnly,
+		},
+		{
+			name: "CreateOnlyMode False - should be Ready (disabled is normal)",
+			existingConditions: map[string]Condition{
+				"Component1":                   {Type: "Component1", Status: metav1.ConditionTrue, Reason: "OK", Message: "Good"},
+				utils.CreateOnlyModeStatusType: {Type: utils.CreateOnlyModeStatusType, Status: metav1.ConditionFalse, Reason: "CreateOnlyModeDisabled", Message: "Create-only mode disabled"},
+			},
+			expectedStatus: metav1.ConditionTrue,
+			expectedReason: v1alpha1.ReasonReady,
+		},
+		{
+			name: "CreateOnlyMode True with failure - failure takes precedence",
+			existingConditions: map[string]Condition{
+				"Component1":                   {Type: "Component1", Status: metav1.ConditionFalse, Reason: "Failed", Message: "Bad"},
+				utils.CreateOnlyModeStatusType: {Type: utils.CreateOnlyModeStatusType, Status: metav1.ConditionTrue, Reason: "CreateOnlyModeEnabled", Message: "Create-only mode enabled"},
+			},
+			expectedStatus: metav1.ConditionFalse,
+			expectedReason: v1alpha1.ReasonFailed,
+		},
+		{
+			name: "CreateOnlyMode True with progressing - progressing takes precedence",
+			existingConditions: map[string]Condition{
+				"StatefulSetAvailable":         {Type: "StatefulSetAvailable", Status: metav1.ConditionFalse, Reason: "StatefulSetNotReady", Message: "StatefulSet has 0/1 replicas ready"},
+				utils.CreateOnlyModeStatusType: {Type: utils.CreateOnlyModeStatusType, Status: metav1.ConditionTrue, Reason: "CreateOnlyModeEnabled", Message: "Create-only mode enabled"},
+			},
+			expectedStatus: metav1.ConditionFalse,
+			expectedReason: v1alpha1.ReasonInProgress,
 		},
 	}
 
